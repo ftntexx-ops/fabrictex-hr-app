@@ -1,0 +1,71 @@
+name: Build & Release APK
+
+# بيشتغل لوحده لما تعمل tag جديد زي v1.0.1
+# (أو من GitHub: Actions → Build & Release APK → Run workflow)
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'رقم النسخة (مثال 1.0.1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          RAW="${{ github.event.inputs.version || github.ref_name }}"
+          V="${RAW#v}"
+          IFS=. read -r A B C <<< "$V"
+          CODE=$(( ${A:-0}*10000 + ${B:-0}*100 + ${C:-0} ))
+          echo "name=$V" >> $GITHUB_OUTPUT
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          echo "tag=v$V" >> $GITHUB_OUTPUT
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Keystore
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::ضيف KEYSTORE_BASE64 في Settings → Secrets"; exit 1; fi
+          echo "$KS" | base64 -d > $RUNNER_TEMP/release.jks
+
+      - name: Build
+        env:
+          APP_VERSION_CODE: ${{ steps.v.outputs.code }}
+          APP_VERSION_NAME: ${{ steps.v.outputs.name }}
+          UPDATE_REPO: ${{ github.repository }}
+          KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk FabricTexHR-${{ steps.v.outputs.tag }}.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: فابريك تكس HR ${{ steps.v.outputs.name }}
+          body_path: CHANGELOG_LATEST.md
+          files: FabricTexHR-${{ steps.v.outputs.tag }}.apk
+          make_latest: true

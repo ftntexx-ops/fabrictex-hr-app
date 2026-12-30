@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- علامة بسيطة: ورقة/موظف بخطوط بيضا -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,30a9,9 0 1,1 0,18a9,9 0 1,1 0,-18z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M36,74c0,-11 8,-19 18,-19s18,8 18,19z" />
+    <path android:fillColor="#A7E3C8"
+        android:pathData="M68,36l8,0l0,8l-8,0z" />
+</vector>
