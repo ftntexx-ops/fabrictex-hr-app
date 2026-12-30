@@ -36,7 +36,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      # الـ Android SDK موجود جاهز على أجهزة GitHub (ANDROID_HOME)
+      - name: Android SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - uses: gradle/actions/setup-gradle@v4
         with:
